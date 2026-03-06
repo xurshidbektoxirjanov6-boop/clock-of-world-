@@ -1,0 +1,2761 @@
+<!DOCTYPE html>
+<html lang="uz">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Toxirjanov Xurshidbek — Ultimate Spider Clock</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Creepster&family=Cinzel+Decorative:wght@700&family=Orbitron:wght@400;700&display=swap');
+
+        :root {
+            --orange: #ff6a00;
+            --red: #ff1a00;
+            --bg: #0d0500;
+            --cream: #ffe0a0;
+            --glow: rgba(255, 106, 0, .5);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: var(--bg);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            overflow-x: hidden;
+            font-family: 'Creepster', cursive;
+        }
+
+        /* ── Stars ── */
+        #stars {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .star {
+            position: absolute;
+            background: #fff;
+            border-radius: 50%;
+            animation: twinkle ease-in-out infinite;
+        }
+
+        @keyframes twinkle {
+
+            0%,
+            100% {
+                opacity: .9
+            }
+
+            50% {
+                opacity: .05
+            }
+        }
+
+        .moon {
+            position: fixed;
+            top: 18px;
+            right: 55px;
+            font-size: 3.2rem;
+            cursor: pointer;
+            animation: moonPulse 4s ease-in-out infinite;
+            z-index: 100;
+            filter: drop-shadow(0 0 18px rgba(255, 220, 60, .7));
+            transition: transform .2s;
+        }
+
+        .moon:hover {
+            transform: scale(1.2);
+            filter: drop-shadow(0 0 30px rgba(255, 220, 60, 1));
+        }
+
+        @keyframes moonPulse {
+
+            0%,
+            100% {
+                filter: drop-shadow(0 0 12px rgba(255, 220, 60, .5))
+            }
+
+            50% {
+                filter: drop-shadow(0 0 35px rgba(255, 220, 60, 1))
+            }
+        }
+
+        .bat {
+            position: fixed;
+            font-size: 1.2rem;
+            animation: flyBat linear infinite;
+            pointer-events: none;
+            opacity: .7;
+            z-index: 1;
+        }
+
+        @keyframes flyBat {
+            0% {
+                transform: translateX(-120px) translateY(0)
+            }
+
+            30% {
+                transform: translateX(25vw) translateY(-28px)
+            }
+
+            60% {
+                transform: translateX(60vw) translateY(12px)
+            }
+
+            100% {
+                transform: translateX(calc(100vw + 120px)) translateY(-5px)
+            }
+        }
+
+        .fog {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 80px;
+            background: linear-gradient(to top, rgba(0, 50, 0, .25), transparent);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* ── Layout ── */
+        .main-wrap {
+            position: relative;
+            z-index: 5;
+            width: 100%;
+            max-width: 900px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 12px 10px 20px;
+        }
+
+        /* Title */
+        .title-wrap {
+            text-align: center;
+            margin-bottom: 6px;
+        }
+
+        .subtitle {
+            font-size: .85rem;
+            color: rgba(255, 160, 60, .6);
+            letter-spacing: 5px;
+            margin-bottom: 2px;
+        }
+
+        .name {
+            font-family: 'Cinzel Decorative', cursive;
+            font-size: 1.7rem;
+            color: var(--orange);
+            text-shadow: 0 0 12px var(--orange), 0 0 40px rgba(255, 106, 0, .5);
+            letter-spacing: 2px;
+            animation: nameFlicker 5s infinite;
+        }
+
+        @keyframes nameFlicker {
+
+            0%,
+            100% {
+                opacity: 1
+            }
+
+            88% {
+                opacity: 1
+            }
+
+            89% {
+                opacity: .3
+            }
+
+            90% {
+                opacity: 1
+            }
+
+            94% {
+                opacity: .6
+            }
+
+            95% {
+                opacity: 1
+            }
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 6px;
+            margin: 8px 0;
+        }
+
+        .tab {
+            background: rgba(255, 106, 0, .12);
+            border: 1px solid rgba(255, 106, 0, .35);
+            color: rgba(255, 160, 60, .8);
+            font-family: 'Creepster', cursive;
+            font-size: .95rem;
+            padding: 5px 18px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: .2s;
+        }
+
+        .tab:hover {
+            background: rgba(255, 106, 0, .25);
+        }
+
+        .tab.active {
+            background: rgba(255, 106, 0, .4);
+            border-color: var(--orange);
+            color: #fff;
+            box-shadow: 0 0 12px rgba(255, 106, 0, .5);
+        }
+
+        /* Panels */
+        .panel {
+            display: none;
+            width: 100%;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .panel.active {
+            display: flex;
+        }
+
+        /* ══════════════════════════════════
+   CLOCK PANEL
+══════════════════════════════════ */
+        .clock-scene {
+            position: relative;
+            width: 340px;
+            height: 400px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .thread {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            width: 2px;
+            height: 68px;
+            transform: translateX(-50%);
+            background: linear-gradient(to bottom, rgba(255, 255, 255, .75), rgba(255, 255, 255, .1));
+            transform-origin: top center;
+            animation: swingT 5s ease-in-out infinite;
+            z-index: 6;
+        }
+
+        @keyframes swingT {
+
+            0%,
+            100% {
+                transform: translateX(-50%) rotate(0)
+            }
+
+            30% {
+                transform: translateX(-50%) rotate(3deg)
+            }
+
+            70% {
+                transform: translateX(-50%) rotate(-3deg)
+            }
+        }
+
+        .clock-wrap {
+            position: relative;
+            width: 290px;
+            height: 290px;
+            transform-origin: top center;
+            animation: swingC 5s ease-in-out infinite;
+        }
+
+        @keyframes swingC {
+
+            0%,
+            100% {
+                transform: rotate(0)
+            }
+
+            30% {
+                transform: rotate(2deg)
+            }
+
+            70% {
+                transform: rotate(-2deg)
+            }
+        }
+
+        /* Alarm glow on clock */
+        .clock-wrap.alarm-glow {
+            animation: alarmGlow .4s ease-in-out infinite, swingC 5s ease-in-out infinite;
+        }
+
+        @keyframes alarmGlow {
+
+            0%,
+            100% {
+                filter: drop-shadow(0 0 4px rgba(255, 0, 0, .2))
+            }
+
+            50% {
+                filter: drop-shadow(0 0 30px rgba(255, 0, 0, 1))
+            }
+        }
+
+        /* Clock face */
+        .clock-face {
+            width: 290px;
+            height: 290px;
+            border-radius: 50%;
+            border: 4px solid #7a3500;
+            box-shadow: 0 0 0 7px #1a0800, 0 0 0 11px #7a3500, 0 0 50px rgba(255, 80, 0, .35), inset 0 0 70px rgba(0, 0, 0, .85);
+            position: relative;
+            overflow: hidden;
+            background: radial-gradient(circle at 38% 32%, #3d1600 0%, #1a0800 55%, #090300 100%);
+        }
+
+        /* Background scene — couple in spider costumes */
+        .face-bg {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .face-bg svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* cobweb overlay */
+        .clock-face::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            opacity: .18;
+            background: radial-gradient(circle at 50% 50%, transparent 18%, rgba(255, 255, 255, .12) 18.5%, transparent 19%), radial-gradient(circle at 50% 50%, transparent 36%, rgba(255, 255, 255, .09) 36.5%, transparent 37%), radial-gradient(circle at 50% 50%, transparent 55%, rgba(255, 255, 255, .07) 55.5%, transparent 56%), radial-gradient(circle at 50% 50%, transparent 73%, rgba(255, 255, 255, .04) 73.5%, transparent 74%);
+            z-index: 1;
+        }
+
+        #markers {
+            position: absolute;
+            inset: 0;
+            z-index: 2;
+        }
+
+        .marker-num {
+            position: absolute;
+            color: rgba(255, 160, 60, .9);
+            font-family: 'Creepster', cursive;
+            font-size: .95rem;
+            text-shadow: 0 0 8px #ff6a00;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+        }
+
+        /* Hand legs */
+        .spider-pivot {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 0;
+            height: 0;
+            z-index: 12;
+        }
+
+        .hand-leg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            transform-origin: 0 0;
+        }
+
+        .hand-bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            transform-origin: bottom center;
+            transform: translateX(-50%);
+            border-radius: 3px 3px 8px 8px;
+        }
+
+        #hleg .hand-bar {
+            width: 8px;
+            height: 75px;
+            background: linear-gradient(to top, #ff6a00, #ffb347);
+            box-shadow: 0 0 10px #ff4400;
+        }
+
+        #mleg .hand-bar {
+            width: 5px;
+            height: 108px;
+            background: linear-gradient(to top, #eee, #fff);
+            box-shadow: 0 0 6px rgba(255, 255, 255, .5);
+        }
+
+        #sleg .hand-bar {
+            width: 2px;
+            height: 128px;
+            background: linear-gradient(to top, #ff0000, #ff5500);
+            box-shadow: 0 0 7px #ff0000;
+        }
+
+        .deco-leg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            transform-origin: 0 0;
+        }
+
+        .deco-bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            transform-origin: bottom center;
+            transform: translateX(-50%);
+            width: 2.5px;
+            border-radius: 1px;
+            background: linear-gradient(to top, rgba(255, 255, 255, .5), rgba(255, 255, 255, .1));
+        }
+
+        /* Spider body */
+        .spider-body-wrap {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 18;
+            pointer-events: none;
+        }
+
+        .center-dot {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 13px;
+            height: 13px;
+            background: radial-gradient(circle, #ffb347, #ff4400);
+            border-radius: 50%;
+            z-index: 25;
+            box-shadow: 0 0 12px #ff4400;
+        }
+
+        /* X27M17 watermark */
+        .watermark {
+            position: absolute;
+            bottom: 28px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: 'Orbitron', monospace;
+            font-size: .65rem;
+            color: rgba(255, 106, 0, .4);
+            letter-spacing: 4px;
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        /* Hanging top spider */
+        .spider-top {
+            position: absolute;
+            top: -14px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 30;
+            animation: topBob 5s ease-in-out infinite;
+            cursor: pointer;
+            filter: drop-shadow(0 0 6px rgba(255, 255, 255, .4));
+        }
+
+        @keyframes topBob {
+
+            0%,
+            100% {
+                transform: translateX(-50%) translateY(0)
+            }
+
+            50% {
+                transform: translateX(-50%) translateY(9px)
+            }
+        }
+
+        /* Digital time */
+        .digital {
+            margin-top: 14px;
+            font-family: 'Orbitron', monospace;
+            font-size: 1.6rem;
+            color: var(--orange);
+            text-shadow: 0 0 16px var(--orange);
+            letter-spacing: 5px;
+            background: rgba(0, 0, 0, .45);
+            padding: 5px 20px;
+            border: 1px solid rgba(255, 106, 0, .3);
+            border-radius: 3px;
+        }
+
+        .digital.alarm-flash {
+            animation: digitalFlash .4s ease-in-out infinite;
+        }
+
+        @keyframes digitalFlash {
+
+            0%,
+            100% {
+                color: #ff0000;
+                text-shadow: 0 0 20px #ff0000
+            }
+
+            50% {
+                color: #ff6a00;
+                text-shadow: 0 0 8px #ff6a00
+            }
+        }
+
+        .legend {
+            margin-top: 7px;
+            display: flex;
+            gap: 14px;
+            font-size: .78rem;
+            color: rgba(255, 200, 100, .65);
+        }
+
+        .legend span {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .lbox {
+            width: 18px;
+            height: 4px;
+            border-radius: 2px;
+        }
+
+        /* Alarm controls */
+        .alarm-section {
+            margin-top: 10px;
+            background: rgba(0, 0, 0, .4);
+            border: 1px solid rgba(255, 106, 0, .25);
+            border-radius: 8px;
+            padding: 10px 16px;
+            width: 100%;
+            max-width: 320px;
+        }
+
+        .alarm-title {
+            font-size: .85rem;
+            color: rgba(255, 160, 60, .7);
+            margin-bottom: 6px;
+            text-align: center;
+            letter-spacing: 2px;
+        }
+
+        .alarm-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .alarm-row label {
+            font-size: .75rem;
+            color: rgba(255, 160, 60, .6);
+        }
+
+        .alarm-input {
+            background: rgba(255, 106, 0, .1);
+            border: 1px solid rgba(255, 106, 0, .4);
+            color: #ffb347;
+            font-family: 'Orbitron', monospace;
+            font-size: .85rem;
+            padding: 3px 8px;
+            border-radius: 3px;
+            width: 70px;
+            text-align: center;
+        }
+
+        .alarm-btn {
+            background: rgba(255, 106, 0, .2);
+            border: 1px solid rgba(255, 106, 0, .5);
+            color: #ffb347;
+            font-family: 'Creepster', cursive;
+            font-size: .85rem;
+            padding: 4px 12px;
+            border-radius: 3px;
+            cursor: pointer;
+            transition: .2s;
+        }
+
+        .alarm-btn:hover {
+            background: rgba(255, 106, 0, .4);
+        }
+
+        .alarm-btn.active {
+            background: rgba(255, 0, 0, .4);
+            border-color: #ff0000;
+            color: #fff;
+        }
+
+        .alarm-list {
+            font-size: .72rem;
+            color: rgba(255, 200, 100, .5);
+            text-align: center;
+            min-height: 16px;
+        }
+
+        /* ══════════════════════════════════
+   STOPWATCH PANEL
+══════════════════════════════════ */
+        .sw-wrap {
+            width: 100%;
+            max-width: 520px;
+        }
+
+        .sw-display {
+            font-family: 'Orbitron', monospace;
+            font-size: 2.8rem;
+            color: var(--orange);
+            text-align: center;
+            text-shadow: 0 0 20px var(--orange);
+            padding: 16px;
+            background: rgba(0, 0, 0, .4);
+            border: 1px solid rgba(255, 106, 0, .25);
+            border-radius: 8px;
+            letter-spacing: 3px;
+            margin-bottom: 12px;
+        }
+
+        .sw-btns {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 12px;
+        }
+
+        .sw-btn {
+            background: rgba(255, 106, 0, .2);
+            border: 1px solid rgba(255, 106, 0, .4);
+            color: #ffb347;
+            font-family: 'Creepster', cursive;
+            font-size: 1rem;
+            padding: 6px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: .2s;
+            min-width: 80px;
+        }
+
+        .sw-btn:hover {
+            background: rgba(255, 106, 0, .4);
+        }
+
+        .sw-btn.go {
+            background: rgba(0, 200, 0, .2);
+            border-color: #00cc00;
+            color: #00ff44;
+        }
+
+        .sw-btn.go:hover {
+            background: rgba(0, 200, 0, .4);
+        }
+
+        .sw-btn.stop {
+            background: rgba(200, 0, 0, .2);
+            border-color: #cc0000;
+            color: #ff4444;
+        }
+
+        /* Countries section */
+        .countries-section {
+            background: rgba(0, 0, 0, .4);
+            border: 1px solid rgba(255, 106, 0, .2);
+            border-radius: 8px;
+            padding: 12px;
+        }
+
+        .countries-title {
+            font-size: .85rem;
+            color: rgba(255, 160, 60, .7);
+            text-align: center;
+            letter-spacing: 3px;
+            margin-bottom: 8px;
+        }
+
+        .country-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .country-flag {
+            font-size: 1.4rem;
+        }
+
+        .country-name {
+            font-size: .78rem;
+            color: rgba(255, 200, 100, .7);
+            min-width: 80px;
+        }
+
+        .country-time {
+            font-family: 'Orbitron', monospace;
+            font-size: 1rem;
+            color: var(--orange);
+            text-shadow: 0 0 8px var(--orange);
+        }
+
+        .country-diff {
+            font-size: .72rem;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-family: 'Orbitron', monospace;
+        }
+
+        .diff-pos {
+            color: #00ff88;
+            background: rgba(0, 255, 100, .1);
+            border: 1px solid rgba(0, 255, 100, .2);
+        }
+
+        .diff-neg {
+            color: #ff4444;
+            background: rgba(255, 0, 0, .1);
+            border: 1px solid rgba(255, 0, 0, .2);
+        }
+
+        .diff-zero {
+            color: #ffaa00;
+            background: rgba(255, 170, 0, .1);
+            border: 1px solid rgba(255, 170, 0, .2);
+        }
+
+        .country-select {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+            justify-content: center;
+        }
+
+        .c-select-btn {
+            font-size: .7rem;
+            background: rgba(255, 106, 0, .1);
+            border: 1px solid rgba(255, 106, 0, .3);
+            color: rgba(255, 160, 60, .7);
+            font-family: 'Creepster', cursive;
+            padding: 3px 10px;
+            border-radius: 3px;
+            cursor: pointer;
+            transition: .2s;
+        }
+
+        .c-select-btn.sel {
+            background: rgba(255, 106, 0, .35);
+            border-color: var(--orange);
+            color: #fff;
+        }
+
+        .diff-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: .75rem;
+        }
+
+        .diff-table th {
+            color: rgba(255, 160, 60, .6);
+            padding: 3px 6px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 106, 0, .2);
+        }
+
+        .diff-table td {
+            padding: 4px 6px;
+            color: rgba(255, 200, 100, .8);
+            border-bottom: 1px solid rgba(255, 106, 0, .1);
+        }
+
+        /* ══════════════════════
+   TYPING GAME
+══════════════════════ */
+        .typing-wrap {
+            width: 100%;
+            max-width: 640px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .typing-title {
+            font-family: 'Cinzel Decorative', cursive;
+            font-size: 1.4rem;
+            color: var(--orange);
+            text-shadow: 0 0 12px var(--orange);
+            text-align: center;
+            margin-bottom: 4px;
+        }
+
+        .typing-subtitle {
+            font-size: .78rem;
+            color: rgba(255, 160, 60, .5);
+            text-align: center;
+            letter-spacing: 3px;
+            margin-bottom: 14px;
+        }
+
+        .setup-row {
+            width: 100%;
+            background: rgba(0, 0, 0, .35);
+            border: 1px solid rgba(255, 106, 0, .2);
+            border-radius: 7px;
+            padding: 10px 14px;
+            margin-bottom: 10px;
+        }
+
+        .setup-label {
+            font-size: .82rem;
+            color: rgba(255, 160, 60, .7);
+            display: block;
+            margin-bottom: 6px;
+            letter-spacing: 1px;
+        }
+
+        .time-presets {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 8px;
+        }
+
+        .preset-btn {
+            background: rgba(255, 106, 0, .12);
+            border: 1px solid rgba(255, 106, 0, .3);
+            color: rgba(255, 160, 60, .8);
+            font-family: 'Creepster', cursive;
+            font-size: .9rem;
+            padding: 4px 14px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: .2s;
+        }
+
+        .preset-btn:hover,
+        .preset-btn.active {
+            background: rgba(255, 106, 0, .4);
+            border-color: var(--orange);
+            color: #fff;
+            box-shadow: 0 0 8px rgba(255, 106, 0, .4);
+        }
+
+        .custom-time-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .time-input {
+            background: rgba(255, 106, 0, .1);
+            border: 1px solid rgba(255, 106, 0, .4);
+            color: #ffb347;
+            font-family: 'Orbitron', monospace;
+            font-size: 1rem;
+            padding: 4px 10px;
+            border-radius: 4px;
+            width: 70px;
+            text-align: center;
+        }
+
+        .lang-btns {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .lang-btn {
+            background: rgba(255, 106, 0, .1);
+            border: 1px solid rgba(255, 106, 0, .3);
+            color: rgba(255, 160, 60, .8);
+            font-family: 'Creepster', cursive;
+            font-size: .9rem;
+            padding: 5px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: .2s;
+        }
+
+        .lang-btn:hover,
+        .lang-btn.active {
+            background: rgba(255, 106, 0, .4);
+            border-color: var(--orange);
+            color: #fff;
+            box-shadow: 0 0 8px rgba(255, 106, 0, .4);
+        }
+
+        .start-btn {
+            background: linear-gradient(135deg, rgba(0, 180, 0, .3), rgba(0, 120, 0, .2));
+            border: 2px solid #00cc44;
+            color: #00ff66;
+            font-family: 'Creepster', cursive;
+            font-size: 1.4rem;
+            padding: 10px 50px;
+            border-radius: 6px;
+            cursor: pointer;
+            letter-spacing: 3px;
+            margin-top: 10px;
+            transition: .2s;
+            text-shadow: 0 0 10px #00ff66;
+            box-shadow: 0 0 20px rgba(0, 200, 60, .2);
+        }
+
+        .start-btn:hover {
+            background: linear-gradient(135deg, rgba(0, 200, 0, .5), rgba(0, 160, 0, .3));
+            box-shadow: 0 0 30px rgba(0, 220, 80, .5);
+            transform: scale(1.04);
+        }
+
+        /* game screen */
+        .game-header {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        .game-stat-box {
+            background: rgba(0, 0, 0, .4);
+            border: 1px solid rgba(255, 106, 0, .25);
+            border-radius: 6px;
+            padding: 6px 14px;
+            text-align: center;
+            min-width: 80px;
+        }
+
+        .stat-label {
+            font-size: .65rem;
+            color: rgba(255, 160, 60, .55);
+            letter-spacing: 1px;
+            margin-bottom: 2px;
+        }
+
+        .stat-val {
+            font-family: 'Orbitron', monospace;
+            font-size: 1.3rem;
+            color: var(--orange);
+            text-shadow: 0 0 8px var(--orange);
+        }
+
+        .progress-bar-wrap {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 106, 0, .15);
+            border-radius: 3px;
+            margin-bottom: 12px;
+            overflow: hidden;
+        }
+
+        .progress-bar-inner {
+            height: 100%;
+            background: linear-gradient(to right, #ff6a00, #ff0000);
+            border-radius: 3px;
+            transition: width .5s linear;
+            width: 100%;
+        }
+
+        .text-display {
+            width: 100%;
+            background: rgba(0, 0, 0, .5);
+            border: 1px solid rgba(255, 106, 0, .2);
+            border-radius: 7px;
+            padding: 14px;
+            font-family: 'Orbitron', monospace;
+            font-size: .85rem;
+            line-height: 1.9;
+            letter-spacing: .5px;
+            min-height: 120px;
+            max-height: 200px;
+            overflow-y: auto;
+            margin-bottom: 10px;
+            color: rgba(255, 200, 100, .5);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Preview mode — all words shown dimly */
+        .word-preview {
+            color: rgba(255, 200, 100, .35);
+            font-family: 'Orbitron', monospace;
+            font-size: .82rem;
+            display: inline;
+        }
+
+        .word-space {
+            color: rgba(255, 200, 100, .15);
+        }
+
+        /* Active word box */
+        .word-box {
+            display: flex;
+            justify-content: center;
+            gap: 3px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+
+        .wchar {
+            font-family: 'Orbitron', monospace;
+            font-size: 2rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            display: inline-block;
+            transition: color .1s, text-shadow .1s, transform .15s;
+            border-radius: 3px;
+            padding: 0 2px;
+        }
+
+        .wchar-pending {
+            color: rgba(255, 200, 100, .4);
+        }
+
+        .wchar-current {
+            color: #ffffff;
+            text-shadow: 0 0 12px #fff, 0 0 24px rgba(255, 255, 255, .5);
+            border-bottom: 3px solid #fff;
+            animation: charPulse .5s ease-in-out infinite;
+        }
+
+        @keyframes charPulse {
+
+            0%,
+            100% {
+                border-color: #fff
+            }
+
+            50% {
+                border-color: transparent
+            }
+        }
+
+        .wchar-correct {
+            color: #00ff88;
+            text-shadow: 0 0 10px #00ff88;
+            transform: scale(1.08);
+        }
+
+        .wchar-wrong {
+            color: #ff3300;
+            text-shadow: 0 0 12px #ff0000, 0 0 24px #ff0000;
+            animation: wrongFlash .3s ease-out;
+            transform: scale(.95);
+        }
+
+        @keyframes wrongFlash {
+            0% {
+                transform: scale(1.2);
+                background: rgba(255, 0, 0, .25)
+            }
+
+            100% {
+                transform: scale(.95);
+                background: transparent
+            }
+        }
+
+        /* Fade-out: correct chars turn red then fly up — handled in JS via inline style */
+        .next-word-hint {
+            color: rgba(255, 160, 60, .35);
+            font-size: .72rem;
+            font-family: 'Orbitron', monospace;
+            letter-spacing: 2px;
+            text-align: center;
+        }
+
+        .next-word-hint span {
+            color: rgba(255, 160, 60, .6);
+        }
+
+        .type-area {
+            width: 100%;
+            background: rgba(0, 0, 0, .4);
+            border: 2px solid rgba(255, 106, 0, .4);
+            color: #ffb347;
+            font-family: 'Orbitron', monospace;
+            font-size: 1rem;
+            padding: 10px 14px;
+            border-radius: 6px;
+            resize: none;
+            min-height: 70px;
+            outline: none;
+            transition: .2s;
+            letter-spacing: .5px;
+        }
+
+        .type-area:focus {
+            border-color: var(--orange);
+            box-shadow: 0 0 15px rgba(255, 106, 0, .3);
+        }
+
+        .stop-btn {
+            background: rgba(200, 0, 0, .2);
+            border: 1px solid #cc0000;
+            color: #ff6666;
+            font-family: 'Creepster', cursive;
+            font-size: 1rem;
+            padding: 6px 24px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: .2s;
+        }
+
+        .stop-btn:hover {
+            background: rgba(200, 0, 0, .4);
+        }
+
+        /* result */
+        .result-title {
+            font-family: 'Cinzel Decorative', cursive;
+            font-size: 1.6rem;
+            color: var(--orange);
+            text-shadow: 0 0 16px var(--orange);
+            text-align: center;
+            margin-bottom: 16px;
+        }
+
+        .result-grid {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 14px;
+        }
+
+        .result-card {
+            background: rgba(0, 0, 0, .45);
+            border: 1px solid rgba(255, 106, 0, .3);
+            border-radius: 8px;
+            padding: 14px 20px;
+            text-align: center;
+            min-width: 120px;
+        }
+
+        .result-icon {
+            font-size: 1.8rem;
+            margin-bottom: 4px;
+        }
+
+        .result-num {
+            font-family: 'Orbitron', monospace;
+            font-size: 1.8rem;
+            color: var(--orange);
+            text-shadow: 0 0 12px var(--orange);
+        }
+
+        .result-desc {
+            font-size: .7rem;
+            color: rgba(255, 160, 60, .55);
+            margin-top: 3px;
+        }
+
+        .rating-msg {
+            font-family: 'Creepster', cursive;
+            font-size: 1.1rem;
+            color: #ffdd66;
+            text-shadow: 0 0 10px #ffaa00;
+            text-align: center;
+            margin-bottom: 14px;
+            letter-spacing: 2px;
+        }
+
+        .restart-btn {
+            background: linear-gradient(135deg, rgba(255, 106, 0, .3), rgba(200, 50, 0, .2));
+            border: 2px solid var(--orange);
+            color: #ffb347;
+            font-family: 'Creepster', cursive;
+            font-size: 1.2rem;
+            padding: 10px 40px;
+            border-radius: 6px;
+            cursor: pointer;
+            letter-spacing: 2px;
+            transition: .2s;
+            box-shadow: 0 0 20px rgba(255, 106, 0, .2);
+        }
+
+        .restart-btn:hover {
+            background: linear-gradient(135deg, rgba(255, 106, 0, .5), rgba(200, 50, 0, .4));
+            box-shadow: 0 0 30px rgba(255, 106, 0, .5);
+            transform: scale(1.04);
+        }
+
+        /* ══════════════════════════════════
+   RESPONSIVE — Tablet (≤768px)
+══════════════════════════════════ */
+        @media(max-width:768px) {
+            .name {
+                font-size: 1.3rem;
+                letter-spacing: 1px;
+            }
+
+            .subtitle {
+                font-size: .75rem;
+                letter-spacing: 3px;
+            }
+
+            .tabs {
+                gap: 4px;
+            }
+
+            .tab {
+                font-size: .82rem;
+                padding: 4px 12px;
+            }
+
+            .moon {
+                font-size: 2.4rem;
+                top: 14px;
+                right: 14px;
+            }
+
+            /* Clock */
+            .clock-scene {
+                width: 300px;
+                height: 360px;
+            }
+
+            .clock-wrap {
+                width: 260px;
+                height: 260px;
+            }
+
+            .clock-face {
+                width: 260px;
+                height: 260px;
+            }
+
+            #hleg .hand-bar {
+                height: 65px;
+            }
+
+            #mleg .hand-bar {
+                height: 96px;
+            }
+
+            #sleg .hand-bar {
+                height: 114px;
+            }
+
+            .digital {
+                font-size: 1.3rem;
+                letter-spacing: 3px;
+                padding: 4px 14px;
+            }
+
+            .alarm-section {
+                max-width: 100%;
+            }
+
+            /* Stopwatch */
+            .sw-display {
+                font-size: 2rem;
+                letter-spacing: 2px;
+                padding: 12px;
+            }
+
+            .sw-btn {
+                font-size: .9rem;
+                padding: 5px 14px;
+                min-width: 70px;
+            }
+
+            /* Typing */
+            .typing-title {
+                font-size: 1.1rem;
+            }
+
+            .wchar {
+                font-size: 1.5rem;
+            }
+
+            .setup-row {
+                padding: 8px 10px;
+            }
+
+            .result-card {
+                min-width: 100px;
+                padding: 10px 14px;
+            }
+
+            .result-num {
+                font-size: 1.4rem;
+            }
+
+            .game-stat-box {
+                min-width: 65px;
+                padding: 5px 8px;
+            }
+
+            .stat-val {
+                font-size: 1rem;
+            }
+        }
+
+        /* ══════════════════════════════════
+   RESPONSIVE — Mobile (≤480px)
+══════════════════════════════════ */
+        @media(max-width:480px) {
+            .main-wrap {
+                padding: 8px 6px 16px;
+            }
+
+            .name {
+                font-size: 1.05rem;
+                letter-spacing: 0;
+            }
+
+            .subtitle {
+                font-size: .7rem;
+                letter-spacing: 2px;
+            }
+
+            .tabs {
+                gap: 3px;
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+
+            .tab {
+                font-size: .75rem;
+                padding: 4px 10px;
+            }
+
+            .moon {
+                font-size: 1.9rem;
+                top: 10px;
+                right: 8px;
+            }
+
+            .bat {
+                font-size: .9rem;
+            }
+
+            /* Clock — scale down */
+            .clock-scene {
+                width: 100%;
+                height: 320px;
+            }
+
+            .clock-wrap {
+                width: 230px;
+                height: 230px;
+            }
+
+            .clock-face {
+                width: 230px;
+                height: 230px;
+            }
+
+            .thread {
+                height: 56px;
+            }
+
+            #hleg .hand-bar {
+                width: 6px;
+                height: 55px;
+            }
+
+            #mleg .hand-bar {
+                width: 4px;
+                height: 84px;
+            }
+
+            #sleg .hand-bar {
+                width: 2px;
+                height: 100px;
+            }
+
+            .deco-bar {
+                width: 2px;
+            }
+
+            .spider-body-wrap svg {
+                width: 52px;
+                height: 60px;
+            }
+
+            .center-dot {
+                width: 10px;
+                height: 10px;
+            }
+
+            .marker-num {
+                font-size: .78rem;
+            }
+
+            .digital {
+                font-size: 1.1rem;
+                letter-spacing: 2px;
+                padding: 4px 10px;
+                margin-top: 10px;
+            }
+
+            .legend {
+                font-size: .68rem;
+                gap: 8px;
+            }
+
+            .alarm-section {
+                padding: 8px 10px;
+            }
+
+            .alarm-input {
+                width: 56px;
+                font-size: .75rem;
+            }
+
+            .alarm-btn {
+                font-size: .75rem;
+                padding: 4px 8px;
+            }
+
+            .alarm-row {
+                gap: 5px;
+            }
+
+            /* Stopwatch */
+            .sw-wrap {
+                max-width: 100%;
+            }
+
+            .sw-display {
+                font-size: 1.5rem;
+                letter-spacing: 1px;
+                padding: 10px;
+            }
+
+            .sw-btns {
+                gap: 6px;
+            }
+
+            .sw-btn {
+                font-size: .82rem;
+                padding: 5px 10px;
+                min-width: 60px;
+            }
+
+            .countries-section {
+                padding: 8px;
+            }
+
+            .c-select-btn {
+                font-size: .62rem;
+                padding: 3px 7px;
+            }
+
+            .diff-table {
+                font-size: .68rem;
+            }
+
+            .diff-table th,
+            .diff-table td {
+                padding: 3px 4px;
+            }
+
+            .country-diff {
+                font-size: .62rem;
+                padding: 1px 5px;
+            }
+
+            /* Typing game */
+            .typing-wrap {
+                max-width: 100%;
+            }
+
+            .typing-title {
+                font-size: .95rem;
+            }
+
+            .typing-subtitle {
+                font-size: .65rem;
+                letter-spacing: 1px;
+            }
+
+            .setup-row {
+                padding: 7px 8px;
+                margin-bottom: 7px;
+            }
+
+            .setup-label {
+                font-size: .72rem;
+            }
+
+            .preset-btn {
+                font-size: .78rem;
+                padding: 3px 10px;
+            }
+
+            .time-input {
+                width: 56px;
+                font-size: .85rem;
+            }
+
+            .lang-btn {
+                font-size: .78rem;
+                padding: 4px 10px;
+            }
+
+            .start-btn {
+                font-size: 1.1rem;
+                padding: 8px 30px;
+            }
+
+            .game-header {
+                gap: 5px;
+            }
+
+            .game-stat-box {
+                min-width: 56px;
+                padding: 4px 6px;
+            }
+
+            .stat-label {
+                font-size: .58rem;
+            }
+
+            .stat-val {
+                font-size: .9rem;
+            }
+
+            .text-display {
+                min-height: 100px;
+                padding: 10px;
+            }
+
+            .wchar {
+                font-size: 1.2rem;
+                letter-spacing: 1px;
+            }
+
+            .next-word-hint {
+                font-size: .62rem;
+            }
+
+            .type-area {
+                font-size: .88rem;
+                padding: 8px 10px;
+                min-height: 56px;
+            }
+
+            .result-title {
+                font-size: 1.1rem;
+            }
+
+            .result-grid {
+                gap: 7px;
+            }
+
+            .result-card {
+                min-width: 82px;
+                padding: 8px 10px;
+            }
+
+            .result-icon {
+                font-size: 1.4rem;
+            }
+
+            .result-num {
+                font-size: 1.2rem;
+            }
+
+            .result-desc {
+                font-size: .6rem;
+            }
+
+            .rating-msg {
+                font-size: .9rem;
+            }
+
+            .restart-btn {
+                font-size: 1rem;
+                padding: 8px 24px;
+            }
+        }
+
+        /* ══════════════════════════════════
+   RESPONSIVE — Small phones (≤360px)
+══════════════════════════════════ */
+        @media(max-width:360px) {
+            .name {
+                font-size: .9rem;
+            }
+
+            .clock-wrap {
+                width: 200px;
+                height: 200px;
+            }
+
+            .clock-face {
+                width: 200px;
+                height: 200px;
+            }
+
+            #hleg .hand-bar {
+                height: 46px;
+            }
+
+            #mleg .hand-bar {
+                height: 72px;
+            }
+
+            #sleg .hand-bar {
+                height: 88px;
+            }
+
+            .digital {
+                font-size: .95rem;
+                letter-spacing: 1px;
+            }
+
+            .sw-display {
+                font-size: 1.2rem;
+            }
+
+            .wchar {
+                font-size: 1rem;
+            }
+
+            .result-card {
+                min-width: 70px;
+            }
+
+            .result-num {
+                font-size: 1rem;
+            }
+        }
+
+        /* ══════════════════════════════════
+   RESPONSIVE — Large screens (≥1200px)
+══════════════════════════════════ */
+        @media(min-width:1200px) {
+            .main-wrap {
+                max-width: 1100px;
+            }
+
+            .name {
+                font-size: 2.1rem;
+            }
+
+            .clock-scene {
+                width: 420px;
+                height: 480px;
+            }
+
+            .clock-wrap {
+                width: 340px;
+                height: 340px;
+            }
+
+            .clock-face {
+                width: 340px;
+                height: 340px;
+            }
+
+            #hleg .hand-bar {
+                height: 90px;
+            }
+
+            #mleg .hand-bar {
+                height: 130px;
+            }
+
+            #sleg .hand-bar {
+                height: 155px;
+            }
+
+            .digital {
+                font-size: 2rem;
+                letter-spacing: 7px;
+            }
+
+            .sw-display {
+                font-size: 3.2rem;
+            }
+
+            .wchar {
+                font-size: 2.5rem;
+            }
+
+            .typing-wrap {
+                max-width: 780px;
+            }
+
+            .sw-wrap {
+                max-width: 640px;
+            }
+
+            .alarm-section {
+                max-width: 400px;
+            }
+        }
+
+        /* Touch devices — larger tap targets */
+        @media(hover:none) and (pointer:coarse) {
+            .tab {
+                padding: 8px 16px;
+                font-size: .9rem;
+            }
+
+            .alarm-btn,
+            .sw-btn,
+            .preset-btn,
+            .lang-btn,
+            .c-select-btn {
+                min-height: 38px;
+            }
+
+            .start-btn,
+            .restart-btn,
+            .stop-btn {
+                min-height: 44px;
+            }
+
+            .type-area {
+                font-size: 16px;
+            }
+
+            /* prevent iOS zoom */
+            .alarm-input,
+            .time-input {
+                font-size: 16px;
+            }
+
+            /* prevent iOS zoom */
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="stars"></div>
+    <div class="moon">🌕</div>
+    <div class="fog"></div>
+    <div class="bat" style="top:10%;animation-duration:10s;animation-delay:0s;">🦇</div>
+    <div class="bat" style="top:25%;animation-duration:14s;animation-delay:4s;">🦇</div>
+    <div class="bat" style="top:6%;animation-duration:12s;animation-delay:7s;font-size:.9rem;">🦇</div>
+    <div class="bat" style="top:50%;animation-duration:17s;animation-delay:2s;font-size:.85rem;">🦇</div>
+
+    <div class="main-wrap">
+        <div class="title-wrap">
+            <div class="subtitle">🕷️ O'rgimchak Soat 🕷️</div>
+            <div class="name">Toxirjanov Xurshidbek</div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('clock')">⏰ Soat</div>
+            <div class="tab" onclick="switchTab('stopwatch')">⏱ Sekundomer</div>
+            <div class="tab" id="tab-typing" onclick="switchTab('typing')">⌨️ Yozish</div>
+        </div>
+
+        <!-- ═══ CLOCK PANEL ═══ -->
+        <div class="panel active" id="panel-clock">
+            <div class="clock-scene">
+                <div class="thread"></div>
+                <div class="clock-wrap" id="clockWrap">
+
+                    <div class="spider-top" id="spiderTop">
+                        <svg width="40" height="32" viewBox="0 0 40 32">
+                            <line x1="12" y1="13" x2="1" y2="4" stroke="white" stroke-width="2"
+                                stroke-linecap="round" />
+                            <line x1="10" y1="17" x2="0" y2="16" stroke="white" stroke-width="2"
+                                stroke-linecap="round" />
+                            <line x1="11" y1="20" x2="2" y2="27" stroke="white" stroke-width="2"
+                                stroke-linecap="round" />
+                            <line x1="28" y1="13" x2="39" y2="4" stroke="white" stroke-width="2"
+                                stroke-linecap="round" />
+                            <line x1="30" y1="17" x2="40" y2="16" stroke="white" stroke-width="2"
+                                stroke-linecap="round" />
+                            <line x1="29" y1="20" x2="38" y2="27" stroke="white" stroke-width="2"
+                                stroke-linecap="round" />
+                            <ellipse cx="20" cy="12" rx="9" ry="7" fill="white" opacity=".95" />
+                            <ellipse cx="20" cy="26" rx="7" ry="8" fill="white" opacity=".95" />
+                            <circle cx="16" cy="10" r="2" fill="#ff3300" />
+                            <circle cx="24" cy="10" r="2" fill="#ff3300" />
+                            <line x1="20" y1="5" x2="20" y2="0" stroke="white" stroke-width="1.5" opacity=".7" />
+                        </svg>
+                    </div>
+
+                    <div class="clock-face" id="clockFace">
+                        <!-- Background couple illustration -->
+                        <div class="face-bg">
+                            <svg viewBox="0 0 290 290" xmlns="http://www.w3.org/2000/svg">
+                                <!-- night sky bg -->
+                                <circle cx="145" cy="145" r="145" fill="#0d0300" />
+                                <!-- moon -->
+                                <circle cx="220" cy="45" r="22" fill="#ffe080" opacity=".3" />
+                                <circle cx="228" cy="40" r="17" fill="#0d0300" opacity=".5" />
+                                <!-- ground -->
+                                <ellipse cx="145" cy="240" rx="100" ry="30" fill="#1a0800" opacity=".5" />
+                                <!-- some web lines -->
+                                <line x1="50" y1="0" x2="145" y2="145" stroke="rgba(255,255,255,.06)"
+                                    stroke-width="1" />
+                                <line x1="240" y1="0" x2="145" y2="145" stroke="rgba(255,255,255,.06)"
+                                    stroke-width="1" />
+                                <line x1="0" y1="120" x2="145" y2="145" stroke="rgba(255,255,255,.06)"
+                                    stroke-width="1" />
+                                <!-- ──── GIRL (spider costume, right) ──── -->
+                                <!-- dress/skirt -->
+                                <ellipse cx="168" cy="210" rx="22" ry="32" fill="#1a0050" opacity=".85" />
+                                <!-- girl body -->
+                                <rect x="155" y="155" width="26" height="38" rx="5" fill="#2a006a" opacity=".9" />
+                                <!-- spider web pattern on dress -->
+                                <ellipse cx="168" cy="185" rx="14" ry="18" fill="none" stroke="rgba(255,255,255,.25)"
+                                    stroke-width="1" />
+                                <line x1="168" y1="167" x2="168" y2="203" stroke="rgba(255,255,255,.2)"
+                                    stroke-width="1" />
+                                <line x1="154" y1="185" x2="182" y2="185" stroke="rgba(255,255,255,.2)"
+                                    stroke-width="1" />
+                                <!-- girl legs -->
+                                <rect x="157" y="236" width="7" height="22" rx="3" fill="#1a0040" opacity=".8" />
+                                <rect x="169" y="236" width="7" height="22" rx="3" fill="#1a0040" opacity=".8" />
+                                <!-- girl shoes -->
+                                <ellipse cx="161" cy="259" rx="7" ry="4" fill="#0d0020" />
+                                <ellipse cx="173" cy="259" rx="7" ry="4" fill="#0d0020" />
+                                <!-- girl arms (hugging) -->
+                                <path d="M155 165 Q128 175 122 185" stroke="#c4847a" stroke-width="6" fill="none"
+                                    stroke-linecap="round" />
+                                <path d="M181 165 Q195 180 185 190" stroke="#c4847a" stroke-width="6" fill="none"
+                                    stroke-linecap="round" />
+                                <!-- girl neck/head -->
+                                <rect x="162" y="142" width="12" height="16" rx="3" fill="#d4947a" />
+                                <!-- girl face -->
+                                <circle cx="168" cy="132" r="20" fill="#d4947a" />
+                                <!-- hair -->
+                                <ellipse cx="168" cy="118" rx="20" ry="12" fill="#2d0050" />
+                                <path d="M148 125 Q145 155 150 165" stroke="#2d0050" stroke-width="7" fill="none"
+                                    stroke-linecap="round" />
+                                <path d="M188 125 Q192 155 187 165" stroke="#2d0050" stroke-width="7" fill="none"
+                                    stroke-linecap="round" />
+                                <!-- spider headband -->
+                                <rect x="150" y="116" width="36" height="5" rx="2" fill="#2a006a" opacity=".8" />
+                                <circle cx="168" cy="113" r="5" fill="#2a006a" />
+                                <!-- small spider on headband -->
+                                <circle cx="168" cy="113" r="3" fill="white" opacity=".8" />
+                                <line x1="163" y1="112" x2="160" y2="109" stroke="white" stroke-width="1" />
+                                <line x1="163" y1="114" x2="159" y2="114" stroke="white" stroke-width="1" />
+                                <line x1="173" y1="112" x2="176" y2="109" stroke="white" stroke-width="1" />
+                                <line x1="173" y1="114" x2="177" y2="114" stroke="white" stroke-width="1" />
+                                <!-- girl eyes -->
+                                <ellipse cx="163" cy="131" rx="4" ry="5" fill="white" />
+                                <ellipse cx="173" cy="131" rx="4" ry="5" fill="white" />
+                                <circle cx="164" cy="132" r="2.5" fill="#3d1a8a" />
+                                <circle cx="174" cy="132" r="2.5" fill="#3d1a8a" />
+                                <circle cx="165" cy="131" r="1" fill="white" />
+                                <circle cx="175" cy="131" r="1" fill="white" />
+                                <!-- lashes -->
+                                <line x1="160" y1="127" x2="158" y2="124" stroke="#2d0050" stroke-width="1.2" />
+                                <line x1="163" y1="126" x2="162" y2="123" stroke="#2d0050" stroke-width="1.2" />
+                                <line x1="166" y1="126" x2="166" y2="123" stroke="#2d0050" stroke-width="1.2" />
+                                <!-- girl smile -->
+                                <path d="M163 139 Q168 144 173 139" stroke="#8a3020" stroke-width="1.5" fill="none"
+                                    stroke-linecap="round" />
+                                <!-- blush -->
+                                <ellipse cx="157" cy="137" rx="5" ry="3" fill="rgba(255,150,150,.3)" />
+                                <ellipse cx="179" cy="137" rx="5" ry="3" fill="rgba(255,150,150,.3)" />
+
+                                <!-- ──── BOY (spider costume, left) ──── -->
+                                <!-- boy body -->
+                                <rect x="102" y="155" width="28" height="42" rx="5" fill="#1a0030" opacity=".9" />
+                                <!-- spider suit web pattern -->
+                                <line x1="116" y1="155" x2="116" y2="197" stroke="rgba(255,255,255,.18)"
+                                    stroke-width="1" />
+                                <line x1="102" y1="176" x2="130" y2="176" stroke="rgba(255,255,255,.18)"
+                                    stroke-width="1" />
+                                <ellipse cx="116" cy="176" rx="14" ry="21" fill="none" stroke="rgba(255,255,255,.15)"
+                                    stroke-width="1" />
+                                <!-- boy legs -->
+                                <rect x="103" y="195" width="9" height="26" rx="3" fill="#0d0020" opacity=".9" />
+                                <rect x="118" y="195" width="9" height="26" rx="3" fill="#0d0020" opacity=".9" />
+                                <!-- shoes -->
+                                <ellipse cx="108" cy="222" rx="8" ry="4" fill="#080010" />
+                                <ellipse cx="122" cy="222" rx="8" ry="4" fill="#080010" />
+                                <!-- boy arms (hugging) -->
+                                <path d="M130 162 Q150 170 158 178" stroke="#b07060" stroke-width="7" fill="none"
+                                    stroke-linecap="round" />
+                                <path d="M102 167 Q92 180 98 190" stroke="#b07060" stroke-width="6" fill="none"
+                                    stroke-linecap="round" />
+                                <!-- boy neck -->
+                                <rect x="110" y="142" width="12" height="16" rx="3" fill="#b07060" />
+                                <!-- boy head -->
+                                <circle cx="116" cy="130" r="21" fill="#b07060" />
+                                <!-- spider mask / hood -->
+                                <ellipse cx="116" cy="118" rx="21" ry="14" fill="#1a0030" />
+                                <path d="M95 126 Q95 150 100 158" stroke="#1a0030" stroke-width="8" fill="none" />
+                                <path d="M137 126 Q137 150 132 158" stroke="#1a0030" stroke-width="8" fill="none" />
+                                <!-- mask eyes (spider lenses) -->
+                                <ellipse cx="108" cy="128" rx="7" ry="6" fill="white" opacity=".85" />
+                                <ellipse cx="124" cy="128" rx="7" ry="6" fill="white" opacity=".85" />
+                                <ellipse cx="108" cy="128" rx="5" ry="4" fill="#4040ff" opacity=".7" />
+                                <ellipse cx="124" cy="128" rx="5" ry="4" fill="#4040ff" opacity=".7" />
+                                <ellipse cx="109" cy="127" rx="2" ry="1.5" fill="rgba(255,255,255,.5)" />
+                                <ellipse cx="125" cy="127" rx="2" ry="1.5" fill="rgba(255,255,255,.5)" />
+                                <!-- web lines on mask -->
+                                <line x1="116" y1="115" x2="108" y2="128" stroke="rgba(255,255,255,.2)"
+                                    stroke-width="1" />
+                                <line x1="116" y1="115" x2="124" y2="128" stroke="rgba(255,255,255,.2)"
+                                    stroke-width="1" />
+                                <!-- boy mouth (smile under mask, small reveal) -->
+                                <path d="M110 141 Q116 146 122 141" stroke="#7a4030" stroke-width="1.5" fill="none"
+                                    stroke-linecap="round" />
+                                <!-- heart between them -->
+                                <text x="138" y="172" font-size="14" fill="rgba(255,80,80,.7)"
+                                    text-anchor="middle">❤</text>
+                                <!-- X27M17 code -->
+                                <text x="145" y="276" font-family="monospace" font-size="9" fill="rgba(255,106,0,.45)"
+                                    text-anchor="middle" letter-spacing="3">X27M17</text>
+                            </svg>
+                        </div>
+
+                        <div id="markers"></div>
+
+                        <div class="spider-pivot" id="pivot">
+                            <div class="hand-leg" id="hleg">
+                                <div class="hand-bar"></div>
+                            </div>
+                            <div class="hand-leg" id="mleg">
+                                <div class="hand-bar"></div>
+                            </div>
+                            <div class="hand-leg" id="sleg">
+                                <div class="hand-bar"></div>
+                            </div>
+                            <div class="deco-leg" style="transform:rotate(132deg)">
+                                <div class="deco-bar" style="height:84px;opacity:.4;"></div>
+                            </div>
+                            <div class="deco-leg" style="transform:rotate(158deg)">
+                                <div class="deco-bar" style="height:78px;opacity:.36;"></div>
+                            </div>
+                            <div class="deco-leg" style="transform:rotate(202deg)">
+                                <div class="deco-bar" style="height:78px;opacity:.36;"></div>
+                            </div>
+                            <div class="deco-leg" style="transform:rotate(228deg)">
+                                <div class="deco-bar" style="height:84px;opacity:.4;"></div>
+                            </div>
+                            <div class="deco-leg" style="transform:rotate(312deg)">
+                                <div class="deco-bar" style="height:68px;opacity:.3;"></div>
+                            </div>
+                        </div>
+
+                        <div class="spider-body-wrap">
+                            <svg width="68" height="78" viewBox="0 0 68 78" xmlns="http://www.w3.org/2000/svg">
+                                <ellipse cx="34" cy="27" rx="16" ry="13" fill="white" opacity=".95" />
+                                <ellipse cx="34" cy="56" rx="13" ry="19" fill="white" opacity=".95" />
+                                <ellipse cx="34" cy="56" rx="5" ry="8.5" fill="rgba(255,60,0,.55)" />
+                                <circle cx="28" cy="23" r="3.5" fill="#ff2200" />
+                                <circle cx="40" cy="23" r="3.5" fill="#ff2200" />
+                                <circle cx="28" cy="23" r="1.8" fill="#ff0000" opacity=".9" />
+                                <circle cx="40" cy="23" r="1.8" fill="#ff0000" opacity=".9" />
+                                <circle cx="29.5" cy="21.8" r=".8" fill="rgba(255,255,255,.7)" />
+                                <circle cx="41.5" cy="21.8" r=".8" fill="rgba(255,255,255,.7)" />
+                                <ellipse cx="30" cy="40" rx="2" ry="5" fill="rgba(255,210,170,.65)"
+                                    transform="rotate(-10 30 40)" />
+                                <ellipse cx="38" cy="40" rx="2" ry="5" fill="rgba(255,210,170,.65)"
+                                    transform="rotate(10 38 40)" />
+                                <ellipse cx="34" cy="74" rx="4" ry="3" fill="rgba(255,255,255,.4)" />
+                            </svg>
+                        </div>
+                        <div class="center-dot"></div>
+                        <div class="watermark">X27M17</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="digital" id="digital">00:00:00</div>
+            <div class="legend">
+                <span>
+                    <div class="lbox" style="background:#ffb347;height:7px;"></div> Soat
+                </span>
+                <span>
+                    <div class="lbox" style="background:#fff;"></div> Daqiqa
+                </span>
+                <span>
+                    <div class="lbox" style="background:#ff0000;"></div> Soniya
+                </span>
+            </div>
+
+            <!-- Alarm -->
+            <div class="alarm-section">
+                <div class="alarm-title">🔔 SIGNAL SOZLASH</div>
+                <div class="alarm-row">
+                    <label>Soat:</label>
+                    <input class="alarm-input" type="number" id="alarmH" min="0" max="23" value="7" placeholder="HH">
+                    <label>Daqiqa:</label>
+                    <input class="alarm-input" type="number" id="alarmM" min="0" max="59" value="0" placeholder="MM">
+                    <button class="alarm-btn" id="alarmAddBtn" onclick="addAlarm()">+ Qo'sh</button>
+                </div>
+                <div class="alarm-row">
+                    <label style="font-size:.7rem;color:rgba(255,160,60,.5);">💡 Signal vaqtida soat yonib, o'sha songa
+                        to'r otadi</label>
+                </div>
+                <div class="alarm-list" id="alarmList">Hech qanday signal yo'q</div>
+            </div>
+        </div>
+
+        <!-- ═══ STOPWATCH PANEL ═══ -->
+        <div class="panel" id="panel-stopwatch">
+            <div class="sw-wrap">
+                <div class="sw-display" id="swDisplay">00:00:00.000</div>
+                <div class="sw-btns">
+                    <button class="sw-btn go" id="swStartBtn" onclick="swToggle()">▶ Start</button>
+                    <button class="sw-btn" onclick="swLap()">🏁 Lap</button>
+                    <button class="sw-btn stop" onclick="swReset()">↺ Reset</button>
+                </div>
+
+                <div class="countries-section">
+                    <div class="countries-title">🌍 DAVLATLAR FARQI</div>
+                    <div style="font-size:.72rem;color:rgba(255,160,60,.5);text-align:center;margin-bottom:8px;">3 ta
+                        davlat tanlang — vaqt farqini ko'ring</div>
+                    <div class="country-select" id="countrySelect"></div>
+                    <table class="diff-table" id="diffTable">
+                        <thead>
+                            <tr>
+                                <th>🏳️ Davlat</th>
+                                <th>🕐 Mahalliy vaqt</th>
+                                <th>📊 Toshkentdan farq</th>
+                            </tr>
+                        </thead>
+                        <tbody id="diffBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TYPING GAME PANEL -->
+        <div class="panel" id="panel-typing">
+            <div class="typing-wrap">
+                <div id="typing-setup">
+                    <div class="typing-title">⌨️ YOZISH TEZLIGI O'YINI</div>
+                    <div class="typing-subtitle">Vaqtni sozlang va tilni tanlang</div>
+                    <div class="setup-row">
+                        <label class="setup-label">⏱ Vaqt:</label>
+                        <div class="time-presets">
+                            <button class="preset-btn active" onclick="setPreset(30)">30s</button>
+                            <button class="preset-btn" onclick="setPreset(60)">60s</button>
+                            <button class="preset-btn" onclick="setPreset(90)">90s</button>
+                            <button class="preset-btn" onclick="setPreset(120)">2 daq</button>
+                        </div>
+                        <div class="custom-time-row">
+                            <input type="number" id="customTime" class="time-input" value="30" min="10" max="300">
+                            <span style="color:rgba(255,160,60,.6);font-size:.75rem;">soniya (o'zingiz kiriting)</span>
+                        </div>
+                    </div>
+                    <div class="setup-row">
+                        <label class="setup-label">🌍 Til:</label>
+                        <div class="lang-btns">
+                            <button class="lang-btn active" onclick="setLang('uz')" id="lang-uz">🇺🇿 O'zbek</button>
+                            <button class="lang-btn" onclick="setLang('en')" id="lang-en">🇬🇧 English</button>
+                            <button class="lang-btn" onclick="setLang('de')" id="lang-de">🇩🇪 Deutsch</button>
+                        </div>
+                    </div>
+                    <button class="start-btn" onclick="startTyping()">▶ START</button>
+                </div>
+
+                <div id="typing-game" style="display:none;">
+                    <div class="game-header">
+                        <div class="game-stat-box">
+                            <div class="stat-label">⏱ Vaqt</div>
+                            <div class="stat-val" id="tymer">00</div>
+                        </div>
+                        <div class="game-stat-box">
+                            <div class="stat-label">⌨️ Harflar</div>
+                            <div class="stat-val" id="charCount">0</div>
+                        </div>
+                        <div class="game-stat-box">
+                            <div class="stat-label">✅ To'g'ri</div>
+                            <div class="stat-val" style="color:#00ff88" id="correctCount">0</div>
+                        </div>
+                        <div class="game-stat-box">
+                            <div class="stat-label">❌ Xato</div>
+                            <div class="stat-val" style="color:#ff4444" id="errorCount">0</div>
+                        </div>
+                        <div class="game-stat-box">
+                            <div class="stat-label">🚀 WPM</div>
+                            <div class="stat-val" style="color:#ffb347" id="wpmLive">0</div>
+                        </div>
+                    </div>
+                    <div class="progress-bar-wrap">
+                        <div class="progress-bar-inner" id="progressBar"></div>
+                    </div>
+                    <div class="text-display" id="textDisplay"></div>
+                    <textarea class="type-area" id="typeArea" placeholder="Shu yerga yozing..." spellcheck="false"
+                        autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+                    <div style="text-align:center;margin-top:8px;">
+                        <button class="stop-btn" onclick="stopTyping()">⏹ To'xtat</button>
+                    </div>
+                </div>
+
+                <div id="typing-result" style="display:none;">
+                    <div class="result-title">🏆 NATIJA</div>
+                    <div class="result-grid">
+                        <div class="result-card">
+                            <div class="result-icon">🚀</div>
+                            <div class="result-num" id="res-wpm">0</div>
+                            <div class="result-desc">So'z/daqiqa</div>
+                        </div>
+                        <div class="result-card">
+                            <div class="result-icon">⌨️</div>
+                            <div class="result-num" id="res-chars">0</div>
+                            <div class="result-desc">Jami harflar</div>
+                        </div>
+                        <div class="result-card">
+                            <div class="result-icon">🎯</div>
+                            <div class="result-num" id="res-acc">0%</div>
+                            <div class="result-desc">Aniqlik</div>
+                        </div>
+                        <div class="result-card">
+                            <div class="result-icon">❌</div>
+                            <div class="result-num" style="color:#ff4444" id="res-err">0</div>
+                            <div class="result-desc">Xatolar</div>
+                        </div>
+                    </div>
+                    <div class="rating-msg" id="ratingMsg"></div>
+                    <button class="restart-btn" onclick="restartTyping()">🔄 RESTART — Qayta boshlash</button>
+                </div>
+            </div>
+        </div>
+
+    </div><!-- /main-wrap -->
+
+    <audio id="alarmSound" preload="auto"></audio>
+
+    <script>
+        // ── Stars ──
+        const starsEl = document.getElementById('stars');
+        for (let i = 0; i < 90; i++) {
+            const s = document.createElement('div'); s.className = 'star';
+            const sz = Math.random() * 2.5 + .4;
+            s.style.cssText = `width:${sz}px;height:${sz}px;left:${Math.random() * 100}%;top:${Math.random() * 100}%;animation-duration:${Math.random() * 3 + 1}s;animation-delay:${Math.random() * 4}s;`;
+            starsEl.appendChild(s);
+        }
+
+        // ── Tabs ──
+        function switchTab(t) {
+            const tabNames = ['clock', 'stopwatch', 'typing'];
+            document.querySelectorAll('.tab').forEach((el, i) => el.classList.toggle('active', tabNames[i] === t));
+            document.querySelectorAll('.panel').forEach(el => el.classList.remove('active'));
+            document.getElementById('panel-' + t).classList.add('active');
+        }
+
+        // Moon click → open typing game
+        document.querySelector('.moon').addEventListener('click', () => {
+            switchTab('typing');
+        });
+
+        // ── Clock markers ──
+        const markersEl = document.getElementById('markers');
+        // Read actual rendered clock face size for responsive scaling
+        function buildMarkers() {
+            markersEl.innerHTML = '';
+            const face = document.getElementById('clockFace');
+            const size = face.offsetWidth || 290;
+            const cx = size / 2, cy = size / 2;
+            for (let i = 0; i < 60; i++) {
+                const ang = i * 6 * Math.PI / 180, major = i % 5 === 0;
+                const r1 = size * 0.46, r0 = major ? r1 - size * 0.05 : r1 - size * 0.025;
+                const x1 = cx + r0 * Math.sin(ang), y1 = cy - r0 * Math.cos(ang);
+                const x2 = cx + r1 * Math.sin(ang), y2 = cy - r1 * Math.cos(ang);
+                const len = Math.hypot(x2 - x1, y2 - y1), angle = Math.atan2(x2 - x1, -(y2 - y1)) * 180 / Math.PI;
+                const t = document.createElement('div');
+                t.style.cssText = `position:absolute;left:${cx}px;top:${cy}px;width:${major ? 2.5 : 1.5}px;height:${len}px;background:rgba(255,120,0,${major ? .5 : .18});transform:rotate(${angle}deg) translateX(-50%);transform-origin:top center;border-radius:1px;z-index:3;`;
+                markersEl.appendChild(t);
+            }
+            const numR = size * 0.355;
+            [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].forEach((n, i) => {
+                const ang = i * 30 * Math.PI / 180;
+                const el = document.createElement('div');
+                el.className = 'marker-num'; el.textContent = n;
+                el.style.left = (cx + numR * Math.sin(ang)) + 'px';
+                el.style.top = (cy - numR * Math.cos(ang)) + 'px';
+                markersEl.appendChild(el);
+            });
+        }
+        // Build after layout
+        setTimeout(buildMarkers, 50);
+        window.addEventListener('resize', () => { setTimeout(buildMarkers, 100); });
+
+        // ── Alarms ──
+        let alarms = [];
+        let alarmFired = {};
+
+        function addAlarm() {
+            const h = parseInt(document.getElementById('alarmH').value) || 0;
+            const m = parseInt(document.getElementById('alarmM').value) || 0;
+            const key = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+            if (!alarms.find(a => a.key === key)) {
+                alarms.push({ h, m, key, active: true });
+                renderAlarms();
+            }
+        }
+
+        function removeAlarm(key) {
+            alarms = alarms.filter(a => a.key !== key);
+            delete alarmFired[key];
+            renderAlarms();
+        }
+
+        function renderAlarms() {
+            const el = document.getElementById('alarmList');
+            if (!alarms.length) { el.textContent = 'Hech qanday signal yo\'q'; return; }
+            el.innerHTML = alarms.map(a => `
+    <span style="display:inline-flex;align-items:center;gap:6px;margin:2px 6px;background:rgba(255,106,0,.15);padding:2px 10px;border-radius:3px;border:1px solid rgba(255,106,0,.3);">
+      🔔 ${a.key}
+      <span onclick="removeAlarm('${a.key}')" style="cursor:pointer;color:#ff4444;font-size:1rem;line-height:1;">×</span>
+    </span>
+  `).join('');
+        }
+
+        // Alarm trigger: web animation + beep + glow
+        let alarmGlowTimer = null;
+        function triggerAlarm(alarm) {
+            // beep sound (n times = hour number)
+            const beepCount = alarm.h % 12 || 12;
+            let delay = 0;
+            for (let i = 0; i < beepCount; i++) {
+                setTimeout(() => playBeep(), delay);
+                delay += 600;
+            }
+            // glow
+            const wrap = document.getElementById('clockWrap');
+            const dig = document.getElementById('digital');
+            wrap.classList.add('alarm-glow');
+            dig.classList.add('alarm-flash');
+            if (alarmGlowTimer) clearTimeout(alarmGlowTimer);
+            alarmGlowTimer = setTimeout(() => {
+                wrap.classList.remove('alarm-glow');
+                dig.classList.remove('alarm-flash');
+                // web animation: shoot web to hour position
+                shootWeb(alarm.h);
+            }, beepCount * 600 + 400);
+        }
+
+        function playBeep() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain); gain.connect(ctx.destination);
+                osc.type = 'sine'; osc.frequency.value = 880;
+                gain.gain.setValueAtTime(.4, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .35);
+                osc.start(); osc.stop(ctx.currentTime + .35);
+            } catch (e) { }
+        }
+
+        // Shoot web from center to hour position
+        let webEl = null;
+        function shootWeb(hour) {
+            if (webEl) { webEl.remove(); webEl = null; }
+            const face = document.getElementById('clockFace');
+            const ang = ((hour % 12) * 30 - 90) * Math.PI / 180;
+            const r = 95;
+            const x2 = 145 + r * Math.cos(ang), y2 = 145 + r * Math.sin(ang);
+            const len = Math.hypot(x2 - 145, y2 - 145);
+            const angle = Math.atan2(y2 - 145, x2 - 145) * 180 / Math.PI;
+            const w = document.createElement('div');
+            w.style.cssText = `position:absolute;left:145px;top:145px;width:${len}px;height:2px;background:linear-gradient(to right,rgba(255,255,255,.9),rgba(255,255,255,.2));transform:rotate(${angle}deg);transform-origin:left center;z-index:20;border-radius:1px;animation:webShoot .6s ease-out forwards;`;
+            const style = document.createElement('style');
+            style.textContent = '@keyframes webShoot{0%{width:0;opacity:1}80%{opacity:1}100%{opacity:0}}';
+            document.head.appendChild(style);
+            face.appendChild(w); webEl = w;
+            setTimeout(() => { if (webEl) { webEl.remove(); webEl = null; } }, 2000);
+        }
+
+        // ── Clock hands update (uses CSS transform from center already) ──
+        const hleg = document.getElementById('hleg');
+        const mleg = document.getElementById('mleg');
+        const sleg = document.getElementById('sleg');
+
+        function updateClock() {
+            const now = new Date();
+            const h = now.getHours() % 12, m = now.getMinutes(), s = now.getSeconds(), ms = now.getMilliseconds();
+            sleg.style.transform = `rotate(${(s + ms / 1000) * 6}deg)`;
+            mleg.style.transform = `rotate(${(m + s / 60) * 6}deg)`;
+            hleg.style.transform = `rotate(${(h + m / 60) * 30}deg)`;
+            document.getElementById('digital').textContent =
+                String(now.getHours()).padStart(2, '0') + ':' +
+                String(m).padStart(2, '0') + ':' +
+                String(s).padStart(2, '0');
+            // Check alarms
+            if (s === 0 && ms < 100) {
+                alarms.forEach(alarm => {
+                    if (alarm.h === now.getHours() && alarm.m === m) {
+                        const key = alarm.key + '_' + now.getDate();
+                        if (!alarmFired[key]) { alarmFired[key] = true; triggerAlarm(alarm); }
+                    }
+                });
+            }
+        }
+        setInterval(updateClock, 50); updateClock();
+
+        document.getElementById('spiderTop').addEventListener('click', function () {
+            this.style.animation = 'none'; this.style.top = (Math.random() * 50 + 5) + 'px';
+            setTimeout(() => { this.style.animation = 'topBob 5s ease-in-out infinite'; this.style.top = ''; }, 700);
+        });
+
+        // ══════════════════════════════════
+        // STOPWATCH
+        // ══════════════════════════════════
+        let swRunning = false, swStart = 0, swElapsed = 0, swInterval = null;
+
+        function swToggle() {
+            if (!swRunning) {
+                swStart = Date.now() - swElapsed;
+                swInterval = setInterval(swTick, 13);
+                swRunning = true;
+                document.getElementById('swStartBtn').textContent = '⏸ Pause';
+                document.getElementById('swStartBtn').className = 'sw-btn stop';
+            } else {
+                clearInterval(swInterval); swRunning = false;
+                document.getElementById('swStartBtn').textContent = '▶ Resume';
+                document.getElementById('swStartBtn').className = 'sw-btn go';
+            }
+        }
+
+        function swTick() {
+            swElapsed = Date.now() - swStart;
+            document.getElementById('swDisplay').textContent = formatSW(swElapsed);
+            updateCountries();
+        }
+
+        function swReset() {
+            clearInterval(swInterval); swRunning = false; swElapsed = 0;
+            document.getElementById('swDisplay').textContent = '00:00:00.000';
+            document.getElementById('swStartBtn').textContent = '▶ Start';
+            document.getElementById('swStartBtn').className = 'sw-btn go';
+            updateCountries();
+        }
+
+        function swLap() {
+            // just flash display
+            const d = document.getElementById('swDisplay');
+            d.style.color = '#00ff88'; setTimeout(() => d.style.color = '', 400);
+        }
+
+        function formatSW(ms) {
+            const h = Math.floor(ms / 3600000), rest = ms % 3600000;
+            const m = Math.floor(rest / 60000), rest2 = rest % 60000;
+            const s = Math.floor(rest2 / 1000), mss = rest2 % 1000;
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(mss).padStart(3, '0')}`;
+        }
+
+        // ══════════════════════════════════
+        // COUNTRIES
+        // ══════════════════════════════════
+        const COUNTRIES = [
+            { name: 'O\'zbekiston', flag: '🇺🇿', tz: 'Asia/Tashkent', offset: 5 },
+            { name: 'Rossiya (Moskva)', flag: '🇷🇺', tz: 'Europe/Moscow', offset: 3 },
+            { name: 'AQSH (NY)', flag: '🇺🇸', tz: 'America/New_York', offset: -5 },
+            { name: 'Xitoy', flag: '🇨🇳', tz: 'Asia/Shanghai', offset: 8 },
+            { name: 'Germaniya', flag: '🇩🇪', tz: 'Europe/Berlin', offset: 1 },
+            { name: 'Yaponiya', flag: '🇯🇵', tz: 'Asia/Tokyo', offset: 9 },
+            { name: 'BAA (Dubai)', flag: '🇦🇪', tz: 'Asia/Dubai', offset: 4 },
+            { name: 'Britaniya', flag: '🇬🇧', tz: 'Europe/London', offset: 0 },
+            { name: 'Turkiya', flag: '🇹🇷', tz: 'Europe/Istanbul', offset: 3 },
+            { name: 'Hindiston', flag: '🇮🇳', tz: 'Asia/Kolkata', offset: 5.5 },
+            { name: 'Kanada (Toronto)', flag: '🇨🇦', tz: 'America/Toronto', offset: -5 },
+            { name: 'Avstraliya', flag: '🇦🇺', tz: 'Australia/Sydney', offset: 11 },
+        ];
+
+        let selectedCountries = ['O\'zbekiston', 'Rossiya (Moskva)', 'AQSH (NY)'];
+
+        function buildCountrySelect() {
+            const el = document.getElementById('countrySelect');
+            el.innerHTML = '';
+            COUNTRIES.forEach(c => {
+                const b = document.createElement('button');
+                b.className = 'c-select-btn' + (selectedCountries.includes(c.name) ? ' sel' : '');
+                b.textContent = c.flag + ' ' + c.name;
+                b.onclick = () => {
+                    if (selectedCountries.includes(c.name)) {
+                        if (selectedCountries.length > 1) selectedCountries = selectedCountries.filter(n => n !== c.name);
+                    } else {
+                        if (selectedCountries.length < 3) selectedCountries.push(c.name);
+                        else { selectedCountries.shift(); selectedCountries.push(c.name); }
+                    }
+                    buildCountrySelect(); updateCountries();
+                };
+                el.appendChild(b);
+            });
+        }
+
+        function getUTCOffsetTime(offsetH) {
+            const now = new Date();
+            const utc = now.getTime() + now.getTimezoneOffset() * 60000;
+            const local = new Date(utc + offsetH * 3600000);
+            return local;
+        }
+
+        function updateCountries() {
+            const tbody = document.getElementById('diffBody');
+            const tashOffset = 5;
+            const tashTime = getUTCOffsetTime(tashOffset);
+            tbody.innerHTML = '';
+            selectedCountries.forEach(name => {
+                const c = COUNTRIES.find(x => x.name === name);
+                if (!c) return;
+                const t = getUTCOffsetTime(c.offset);
+                const diffH = (c.offset - tashOffset);
+                const diffLabel = diffH === 0 ? 'Teng' : (diffH > 0 ? `+${diffH}s` : `${diffH}s`);
+                const diffClass = diffH > 0 ? 'diff-pos' : diffH < 0 ? 'diff-neg' : 'diff-zero';
+                const timeStr = `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}:${String(t.getSeconds()).padStart(2, '0')}`;
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td>${c.flag} ${c.name}</td><td style="font-family:'Orbitron',monospace;color:#ffb347;">${timeStr}</td><td><span class="country-diff ${diffClass}">${diffLabel}</span></td>`;
+                tbody.appendChild(tr);
+            });
+        }
+
+        buildCountrySelect();
+        updateCountries();
+        setInterval(updateCountries, 1000);
+
+        // ══════════════════════════════════
+        // TYPING GAME
+        // ══════════════════════════════════
+        const TEXTS = {
+            uz: [
+                "Hayot — bu bir sayohat bo'lib, har bir qadam yangi kashfiyot va yangi imkoniyat keltiradi. Insonlar o'z yuragidagi orzularni amalga oshirish uchun mehnatlash va izlanish lozim. Sabr va tirishqoqlik bilan har qanday maqsadga erishish mumkin. Bilim — kuch, mehr — hayot manbai, do'stlik esa eng qimmatli boylikdir. Har kuni yangi narsa o'rganib, hayotni yanada mazmunli va go'zal qilib bo'ladi.",
+                "O'zbekiston — ajoyib tarix va madaniyatga boy mamlakat. Samarqand, Buxoro, Xiva kabi qadimiy shaharlar dunyo tarixi uchun muhim ahamiyatga ega. Ipak yo'li bo'ylab savdo karavonlari o'tgan bu zaminda buyuk allomalar yashab ijod etgan. Al-Xorazmiy, Ibn Sino, Beruniy kabi olimlar insoniyat ilmiga ulkan hissa qo'shgan. Biz ularning avlodlari sifatida faxrlanishimiz va ulardan ibrat olishimiz kerak.",
+                "Kompyuter va internet zamonaviy hayotning ajralmas qismiga aylandi. Texnologiya shiddat bilan rivojlanib, insonlar hayotini osonlashtirmoqda. Dasturlash tili o'rganish bugungi kunda eng foydali ko'nikmalardan biri hisoblanadi. Sun'iy intellekt sohasidagi kashfiyotlar kelajakda jamiyatni tubdan o'zgartirishi mumkin. Yoshlar bu imkoniyatlardan unumli foydalanib, innovatsion g'oyalarni hayotga tatbiq etishi darkor.",
+            ],
+            en: [
+                "The quick brown fox jumps over the lazy dog while the sun shines brightly over the meadow. Programming is the art of telling another human what one wants the computer to do. Every line of code is a step toward creating something meaningful and innovative. The best way to learn is by doing, making mistakes, and improving every single day. Technology empowers people to connect, create, and change the world in remarkable ways.",
+                "Success is not final and failure is not fatal, it is the courage to continue that counts most of all. Hard work beats talent when talent does not work hard enough to achieve its goals. The only limit to our realization of tomorrow will be our doubts of today. Innovation distinguishes between a leader and a follower in every field of human endeavor. Never stop learning because life never stops teaching us valuable and important lessons.",
+                "In the beginning was the word, and the word was code, and the code was everything. Algorithms are the recipes of the digital world, turning raw data into useful information. The internet has transformed how humans communicate, learn, and experience the world around them. Artificial intelligence is not about replacing humans but about augmenting human capabilities. Every great developer you know got there by solving problems they were not ready to solve.",
+            ],
+            de: [
+                "Das Leben ist eine Reise voller Abenteuer und Entdeckungen an jedem einzelnen Tag. Die Technologie verändert unsere Welt mit atemberaubender Geschwindigkeit und Präzision. Wissen ist Macht und Bildung ist der Schlüssel zu einem erfolgreichen und erfüllten Leben. Freundschaft und Vertrauen sind die Grundlagen jeder starken und dauerhaften Beziehung. Mit Fleiß und Ausdauer kann man jedes Ziel erreichen und jeden Traum verwirklichen.",
+                "Deutschland ist bekannt für seine präzise Ingenieurskunst und innovative Technologie. Die deutsche Sprache hat viele interessante und einzigartige Wörter ohne direkte Übersetzung. Programmieren ist eine kreative Tätigkeit die Logik und Fantasie gleichzeitig erfordert. Die Digitalisierung verändert alle Bereiche des täglichen Lebens in rasantem Tempo. Neue Ideen entstehen oft durch die Zusammenarbeit verschiedener Menschen und Kulturen.",
+                "Die Kunst des Programmierens liegt darin elegante Lösungen für komplexe Probleme zu finden. Jeder Algorithmus erzählt eine Geschichte von menschlichem Denken und kreativer Problemlösung. Das Internet verbindet Milliarden von Menschen rund um den Globus miteinander täglich. Künstliche Intelligenz wird die Zukunft der Menschheit in vielerlei Hinsicht grundlegend verändern. Lernen hört nie auf denn die Welt entwickelt sich jeden Tag weiter und schneller.",
+            ]
+        };
+
+        let typingLang = 'uz';
+        let typingDuration = 30;
+        let typingTimer = null;
+        let typingTimeLeft = 30;
+        let typingRunning = false;
+        let typingText = '';
+        let typingStarted = false;
+        let typingErrors = 0;
+        let typingCorrect = 0;
+
+        // Word-by-word state
+        let typingWords = [];        // all words array
+        let currentWordIdx = 0;      // which word we're on
+        let wordTyped = '';          // what user typed so far for current word
+        let totalCharsTyped = 0;
+        let totalCharsCorrect = 0;
+        let previewShown = false;    // have we shown the full text preview?
+
+        function setPreset(s) {
+            typingDuration = s;
+            document.getElementById('customTime').value = s;
+            document.querySelectorAll('.preset-btn').forEach(b => {
+                b.classList.toggle('active', parseInt(b.textContent) === s || b.textContent === s + 's' || (s === 120 && b.textContent === '2 daq'));
+            });
+        }
+
+        document.getElementById('customTime').addEventListener('input', function () {
+            typingDuration = Math.max(10, Math.min(300, parseInt(this.value) || 30));
+            document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+        });
+
+        function setLang(l) {
+            typingLang = l;
+            ['uz', 'en', 'de'].forEach(x => document.getElementById('lang-' + x).classList.toggle('active', x === l));
+        }
+
+        function getTypingText() {
+            const arr = TEXTS[typingLang];
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        function startTyping() {
+            typingDuration = Math.max(10, Math.min(300, parseInt(document.getElementById('customTime').value) || 30));
+            typingText = getTypingText();
+            typingWords = typingText.split(' ').filter(w => w.length > 0);
+            typingTimeLeft = typingDuration;
+            typingErrors = 0;
+            typingCorrect = 0;
+            typingRunning = false;
+            typingStarted = false;
+            currentWordIdx = 0;
+            wordTyped = '';
+            totalCharsTyped = 0;
+            totalCharsCorrect = 0;
+            previewShown = false;
+
+            document.getElementById('typing-setup').style.display = 'none';
+            document.getElementById('typing-result').style.display = 'none';
+            document.getElementById('typing-game').style.display = 'block';
+
+            document.getElementById('tymer').textContent = String(typingTimeLeft).padStart(2, '0');
+            document.getElementById('charCount').textContent = '0';
+            document.getElementById('correctCount').textContent = '0';
+            document.getElementById('errorCount').textContent = '0';
+            document.getElementById('wpmLive').textContent = '0';
+            document.getElementById('progressBar').style.width = '100%';
+            document.getElementById('progressBar').style.background = 'linear-gradient(to right,#ff6a00,#ff0000)';
+
+            // Show full text preview first, then on START it hides and starts word-by-word
+            showPreview();
+        }
+
+        function showPreview() {
+            previewShown = true;
+            const el = document.getElementById('textDisplay');
+            // Render all words dimly as preview
+            el.innerHTML = typingWords.map((w, i) =>
+                `<span class="word-preview" id="wprev-${i}">${w}</span>`
+            ).join('<span class="word-space"> </span>');
+
+            const ta = document.getElementById('typeArea');
+            ta.value = '';
+            ta.disabled = true;
+            ta.placeholder = '↓ Matnni ko\'rib chiqing, keyin START bosing…';
+
+            // Show a START button inside game area
+            const existBtn = document.getElementById('inner-start-btn');
+            if (!existBtn) {
+                const btn = document.createElement('button');
+                btn.id = 'inner-start-btn';
+                btn.className = 'start-btn';
+                btn.style.cssText = 'margin-top:10px;font-size:1.1rem;padding:8px 36px;';
+                btn.textContent = '▶ START — Boshlash';
+                btn.onclick = beginWordGame;
+                document.getElementById('typing-game').appendChild(btn);
+            } else {
+                existBtn.style.display = '';
+            }
+
+            // Hide stop button during preview
+            document.querySelector('.stop-btn').style.visibility = 'hidden';
+        }
+
+        function beginWordGame() {
+            previewShown = false;
+            const btn = document.getElementById('inner-start-btn');
+            if (btn) btn.style.display = 'none';
+            document.querySelector('.stop-btn').style.visibility = 'visible';
+
+            const ta = document.getElementById('typeArea');
+            ta.disabled = false;
+            ta.placeholder = 'Yozing…';
+            ta.value = '';
+            ta.focus();
+            ta.oninput = onWordInput;
+
+            renderCurrentWord();
+        }
+
+        function renderCurrentWord() {
+            const el = document.getElementById('textDisplay');
+            if (currentWordIdx >= typingWords.length) { endTyping(); return; }
+            const word = typingWords[currentWordIdx];
+            // Each letter as a span with id
+            let html = '<div class="word-box">';
+            for (let i = 0; i < word.length; i++) {
+                html += `<span class="wchar wchar-pending" id="wc-${i}">${word[i]}</span>`;
+            }
+            html += '</div>';
+            // Show next word dimly below
+            if (currentWordIdx + 1 < typingWords.length) {
+                html += `<div class="next-word-hint">Keyingi: <span>${typingWords[currentWordIdx + 1]}</span></div>`;
+            }
+            el.innerHTML = html;
+            wordTyped = '';
+        }
+
+        function onWordInput() {
+            const ta = document.getElementById('typeArea');
+            const val = ta.value;
+
+            // Start timer on first keypress
+            if (!typingStarted && val.length > 0) {
+                typingStarted = true;
+                typingRunning = true;
+                typingTimer = setInterval(typingTick, 1000);
+            }
+
+            const word = typingWords[currentWordIdx] || '';
+
+            // Check if user pressed space → advance to next word
+            if (val.endsWith(' ')) {
+                const typed = val.trim();
+                // Mark remaining untyped chars as wrong
+                for (let i = typed.length; i < word.length; i++) {
+                    const sp = document.getElementById('wc-' + i);
+                    if (sp) { sp.className = 'wchar wchar-wrong'; flashRed(sp); }
+                }
+                totalCharsTyped += word.length;
+                totalCharsCorrect += countCorrectChars(typed, word);
+                typingErrors += countErrors(typed, word);
+                typingCorrect = totalCharsCorrect;
+
+                // Fade out current word display
+                fadeOutWord(() => {
+                    currentWordIdx++;
+                    wordTyped = '';
+                    ta.value = '';
+                    updateStats();
+                    if (currentWordIdx >= typingWords.length) { endTyping(); }
+                    else { renderCurrentWord(); }
+                });
+                return;
+            }
+
+            wordTyped = val;
+
+            // Update letter highlights live
+            for (let i = 0; i < word.length; i++) {
+                const sp = document.getElementById('wc-' + i);
+                if (!sp) continue;
+                if (i < val.length) {
+                    if (val[i] === word[i]) {
+                        sp.className = 'wchar wchar-correct';
+                    } else {
+                        sp.className = 'wchar wchar-wrong';
+                    }
+                } else if (i === val.length) {
+                    sp.className = 'wchar wchar-current';
+                } else {
+                    sp.className = 'wchar wchar-pending';
+                }
+            }
+
+            updateStats();
+        }
+
+        function countCorrectChars(typed, word) {
+            let c = 0;
+            for (let i = 0; i < Math.min(typed.length, word.length); i++) if (typed[i] === word[i]) c++;
+            return c;
+        }
+        function countErrors(typed, word) {
+            let e = 0;
+            for (let i = 0; i < Math.min(typed.length, word.length); i++) if (typed[i] !== word[i]) e++;
+            e += Math.max(0, word.length - typed.length); // missing letters
+            return e;
+        }
+
+        function flashRed(el) {
+            el.style.color = '#ff0000';
+            el.style.textShadow = '0 0 10px #ff0000';
+        }
+
+        function fadeOutWord(cb) {
+            const box = document.querySelector('.word-box');
+            if (!box) { cb(); return; }
+            // Flash all correctly typed chars red then fade out
+            const chars = box.querySelectorAll('.wchar-correct');
+            chars.forEach(c => {
+                c.style.color = '#ff3300';
+                c.style.textShadow = '0 0 12px #ff0000, 0 0 24px #ff0000';
+            });
+            box.style.transition = 'opacity .35s ease, transform .35s ease';
+            box.style.opacity = '0';
+            box.style.transform = 'translateY(-18px) scale(.92)';
+            setTimeout(cb, 370);
+        }
+
+        function updateStats() {
+            const elapsed = (typingDuration - typingTimeLeft) || 1;
+            // live correct = totalCharsCorrect + correct in current word so far
+            const liveCorrect = totalCharsCorrect + countCorrectChars(wordTyped, typingWords[currentWordIdx] || '');
+            const liveTotal = totalCharsTyped + wordTyped.length;
+            const wpm = Math.round((liveCorrect / 5) / (elapsed / 60));
+            document.getElementById('charCount').textContent = liveTotal;
+            document.getElementById('correctCount').textContent = liveCorrect;
+            document.getElementById('errorCount').textContent = typingErrors;
+            document.getElementById('wpmLive').textContent = wpm;
+        }
+
+        function typingTick() {
+            typingTimeLeft--;
+            document.getElementById('tymer').textContent = String(typingTimeLeft).padStart(2, '0');
+            const pct = (typingTimeLeft / typingDuration) * 100;
+            document.getElementById('progressBar').style.width = pct + '%';
+            if (typingTimeLeft <= 10) document.getElementById('progressBar').style.background = '#ff0000';
+            else if (typingTimeLeft <= 20) document.getElementById('progressBar').style.background = 'linear-gradient(to right,#ff6a00,#ffaa00)';
+            if (typingTimeLeft <= 0) endTyping();
+        }
+
+        function stopTyping() { endTyping(); }
+
+        function endTyping() {
+            if (typingTimer) { clearInterval(typingTimer); typingTimer = null; }
+            typingRunning = false;
+            const ta = document.getElementById('typeArea');
+            ta.disabled = true;
+
+            const elapsed = typingDuration - typingTimeLeft || 1;
+            const wpm = Math.round((typingCorrect / 5) / (elapsed / 60));
+            const total = totalCharsTyped + wordTyped.length;
+            const acc = total > 0 ? Math.round((typingCorrect / total) * 100) : 0;
+
+            document.getElementById('res-wpm').textContent = wpm;
+            document.getElementById('res-chars').textContent = total;
+            document.getElementById('res-acc').textContent = acc + '%';
+            document.getElementById('res-err').textContent = typingErrors;
+
+            let msg = '';
+            if (wpm >= 80) msg = '🔥 Fantastik! Siz professional darajasida yozasiz!';
+            else if (wpm >= 60) msg = '⚡ Zo\'r natija! Juda tez yozasiz!';
+            else if (wpm >= 40) msg = '👍 Yaxshi! Ko\'proq mashq qiling!';
+            else if (wpm >= 20) msg = '📝 O\'rtacha. Davom eting, yaxshilanasiz!';
+            else msg = '🐢 Boshlang\'ich daraja. Mashq qilishni davom eting!';
+            document.getElementById('ratingMsg').textContent = msg;
+
+            setTimeout(() => {
+                document.getElementById('typing-game').style.display = 'none';
+                document.getElementById('typing-result').style.display = 'block';
+            }, 500);
+        }
+
+        function restartTyping() {
+            if (typingTimer) { clearInterval(typingTimer); typingTimer = null; }
+            typingRunning = false; typingStarted = false;
+            typingErrors = 0; typingCorrect = 0;
+            currentWordIdx = 0; wordTyped = ''; totalCharsTyped = 0; totalCharsCorrect = 0;
+            const ta = document.getElementById('typeArea');
+            ta.value = ''; ta.disabled = false; ta.oninput = null;
+            document.getElementById('typing-result').style.display = 'none';
+            document.getElementById('typing-game').style.display = 'none';
+            document.getElementById('typing-setup').style.display = 'block';
+            document.getElementById('progressBar').style.background = 'linear-gradient(to right,#ff6a00,#ff0000)';
+            const btn = document.getElementById('inner-start-btn');
+            if (btn) btn.style.display = 'none';
+            document.querySelector('.stop-btn').style.visibility = 'visible';
+        }
+    </script>
+</body>
+
+</html>
